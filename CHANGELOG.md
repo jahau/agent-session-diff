@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.2.0
 
 - Optional HTML timeline: `--timeline` (with `--html`) adds a chronological
   view of both sessions' recorded file changes, commands and test runs on
