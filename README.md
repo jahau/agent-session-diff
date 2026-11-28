@@ -77,6 +77,7 @@ agent-session-diff version
 | Flag | Meaning |
 | --- | --- |
 | `--html FILE` | Also write a standalone HTML report (inline CSS, no scripts, no external requests). |
+| `--timeline` | Add a chronological timeline of both sessions to the HTML report (requires `--html`). JSON and terminal output are unchanged. |
 | `--json FILE` | Also write the full comparison as JSON (`-` for stdout). |
 | `--format-a`, `--format-b` | `auto` (default), `claude-code` or `codex`. |
 | `--label-a`, `--label-b` | Display names (default: file names). |
@@ -141,6 +142,34 @@ The report follows the viewer's light or dark preference
 generated from the synthetic sessions in [examples/](examples/) is in
 [examples/report.html](examples/report.html), with the matching terminal
 output in [examples/report.txt](examples/report.txt).
+
+### Timeline (optional)
+
+```sh
+agent-session-diff a.jsonl b.jsonl --html report.html --timeline
+```
+
+![Timeline](docs/screenshots/html-timeline-light.png)
+
+`--timeline` adds a chronological view to the HTML report
+([dark screenshot](docs/screenshots/html-timeline-dark.png), full example:
+[examples/report-timeline.html](examples/report-timeline.html)):
+
+- Recorded file changes, commands and test runs are shown on two lanes, one
+  per session, ordered by their **recorded timestamps**. The offset column is
+  each timestamp minus that session's first timestamped record, so two
+  sessions recorded on different days still line up side by side; hover an
+  offset for the recorded UTC time. Commands say whether the export records
+  the call or the completion time.
+- Nothing is inferred: gaps between events are not durations, no duration is
+  computed, and a command without a recorded result says "no result
+  recorded". Events without a timestamp are listed after the lanes, in
+  recorded order, labelled "time not recorded".
+- "Show: file changes · commands · test runs" filters the view with plain
+  links and CSS (`:target`); the page still runs no scripts. The same events
+  are available as an accessible table ("Timeline as a table").
+- The timeline uses the already redacted sessions, so `--redact` applies to
+  it, and all logged text is escaped like the rest of the report.
 
 ## Robustness
 
