@@ -1,4 +1,4 @@
-<!doctype html>
+{{define "tlev"}}<div class="tl-ev k-{{.Kind}}{{if eq .Status "failed"}} bad{{end}}"><span class="tl-kind">{{.KindLabel}} #{{.Seq}}</span>{{if not .Offset}} <span class="nr">time not recorded</span>{{end}}{{with .TimeNote}} <span class="muted">({{.}} time)</span>{{end}}<div class="tl-text mono">{{.Text}}</div><div class="muted">{{.Detail}}</div></div>{{end}}<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -51,7 +51,28 @@ td.path { word-break: break-all; }
 .legend { font-size: 12px; color: var(--muted); margin: 4px 0 8px; }
 details { margin-top: 8px; } summary { cursor: pointer; color: var(--muted); }
 footer { margin-top: 40px; font-size: 12px; color: var(--muted); }
-</style>
+{{if .Timeline}}.tl-target { display: block; height: 0; }
+.tl { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.tl-head, .tl-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1fr); gap: 10px; padding: 5px 10px; }
+.tl-head { font-size: 12px; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); }
+.tl-row { border-bottom: 1px dashed var(--line); }
+.tl-off { color: var(--muted); padding-top: 4px; }
+.tl-ev { border-left: 3px solid var(--line); background: var(--code); border-radius: 4px; padding: 4px 8px; }
+.tl-ev.k-file { border-left-color: var(--same); } .tl-ev.k-command { border-left-color: var(--a); } .tl-ev.k-test { border-left-color: var(--diff); }
+.tl-ev.bad { border-left-color: var(--bad); }
+.tl-kind { font-size: 12px; font-weight: 600; }
+.tl-text { white-space: pre-wrap; word-break: break-word; }
+.tl-untimed { padding: 8px 10px; border-top: 1px solid var(--line); }
+.tl-untimed h3 { font-size: 13px; margin: 0 0 6px; }
+.tl-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.tl-cols .tl-ev { margin-bottom: 6px; }
+.tl-nav a { color: var(--a); }
+caption { text-align: left; padding: 6px 10px; color: var(--muted); }
+#tl-file:target ~ .tl .tl-row:not(.k-file), #tl-file:target ~ .tl .tl-ev:not(.k-file), #tl-file:target ~ details tbody tr:not(.k-file),
+#tl-command:target ~ .tl .tl-row:not(.k-command), #tl-command:target ~ .tl .tl-ev:not(.k-command), #tl-command:target ~ details tbody tr:not(.k-command),
+#tl-test:target ~ .tl .tl-row:not(.k-test), #tl-test:target ~ .tl .tl-ev:not(.k-test), #tl-test:target ~ details tbody tr:not(.k-test) { display: none; }
+@media (max-width: 720px) { .tl-head, .tl-row { grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1fr); gap: 6px; } }
+{{end}}</style>
 </head>
 <body>
 <main>
@@ -85,7 +106,26 @@ footer { margin-top: 40px; font-size: 12px; color: var(--muted); }
 {{range .Timing}}<tr><td>{{.Field}}</td><td class="{{nrclass .A}}">{{.A}}</td><td class="{{nrclass .B}}">{{.B}}</td></tr>
 {{end}}</table></div>
 
-<h2>File changes</h2>
+{{with .Timeline}}<h2 id="timeline">Timeline</h2>
+<p class="legend">Recorded file changes, commands and test runs, one lane per session, in order of their recorded timestamps. The offset is a recorded timestamp minus the session's first timestamped record (A: {{index .Start 0}}, B: {{index .Start 1}}); gaps between events are not durations, and no duration or outcome is inferred. Events without a recorded timestamp are listed after the lanes in recorded order. Hover an offset for the recorded time.</p>
+<nav class="tl-nav legend" aria-label="Timeline categories">Show: <a href="#timeline">all events</a> · <a href="#tl-file">file changes</a> · <a href="#tl-command">commands</a> · <a href="#tl-test">test runs</a></nav>
+<span id="tl-file" class="tl-target"></span><span id="tl-command" class="tl-target"></span><span id="tl-test" class="tl-target"></span>
+<div class="tl">
+<div class="tl-head"><div>Offset</div><div><span class="tag a">A</span> {{$.A.Label}}{{with index .Counts 0}} <span class="muted">· {{.Files}} file changes · {{.Commands}} commands · {{.Tests}} test runs</span>{{end}}</div><div><span class="tag b">B</span> {{$.B.Label}}{{with index .Counts 1}} <span class="muted">· {{.Files}} file changes · {{.Commands}} commands · {{.Tests}} test runs</span>{{end}}</div></div>
+{{range .Timed}}<div class="tl-row k-{{.Kind}}"><div class="tl-off mono" title="{{.Recorded}}">{{.Offset}}</div>{{if eq .Lane "A"}}{{template "tlev" .}}<div></div>{{else}}<div></div>{{template "tlev" .}}{{end}}</div>
+{{else}}<div class="tl-row"><div></div><div class="nr">No timestamped events recorded.</div><div></div></div>
+{{end}}{{if .HasUntimed}}<div class="tl-untimed"><h3>Without a recorded timestamp</h3>
+<div class="tl-cols"><div>{{range index .Untimed 0}}{{template "tlev" .}}{{else}}<span class="nr">none</span>{{end}}</div><div>{{range index .Untimed 1}}{{template "tlev" .}}{{else}}<span class="nr">none</span>{{end}}</div></div></div>
+{{end}}</div>
+<details><summary>Timeline as a table</summary>
+<div class="scroll"><table>
+<caption>All timeline events: timestamped events by offset, then events without a recorded timestamp.</caption>
+<thead><tr><th scope="col">Offset</th><th scope="col">Recorded time (UTC)</th><th scope="col">Session</th><th scope="col">Category</th><th scope="col">Event</th><th scope="col">Recorded details</th></tr></thead>
+<tbody>
+{{range .All}}<tr class="k-{{.Kind}}"><td class="mono {{if not .Offset}}nr{{end}}">{{or .Offset "time not recorded"}}</td><td class="mono {{nrclass .Recorded}}">{{.Recorded}}{{with .TimeNote}} ({{.}}){{end}}</td><td>{{.Lane}}</td><td>{{.KindLabel}} #{{.Seq}}</td><td class="cmd mono">{{.Text}}</td><td>{{.Detail}}</td></tr>
+{{end}}</tbody></table></div></details>
+
+{{end}}<h2>File changes</h2>
 <p class="legend"><span class="m-same">=</span> same net effect · <span class="m-diff">~</span> different net effect · <span class="m-a">A</span>/<span class="m-b">B</span> only in one session · <code>*</code> line counts are partial. Only edits made through the agents' file-edit tools are recorded; shell commands that change files are not detected.</p>
 {{if .Files}}<div class="scroll"><table>
 <tr><th></th><th>Path</th><th>A</th><th>B</th></tr>

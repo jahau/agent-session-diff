@@ -80,8 +80,30 @@ var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
 // visible \xNN form so the file is also safe to print in a terminal. The
 // template itself contains none, so only logged values are affected.
 func HTML(w io.Writer, r *compare.Report) error {
+	return HTMLWithOptions(w, r, HTMLOptions{})
+}
+
+// HTMLOptions selects optional report sections.
+type HTMLOptions struct {
+	// Timeline adds a chronological view of both sessions' recorded events.
+	Timeline bool
+}
+
+// htmlData is what the template sees: the comparison plus optional sections.
+// Without options the output is byte-identical to earlier versions.
+type htmlData struct {
+	*compare.Report
+	Timeline *Timeline
+}
+
+// HTMLWithOptions writes the standalone HTML report with optional sections.
+func HTMLWithOptions(w io.Writer, r *compare.Report, o HTMLOptions) error {
+	data := htmlData{Report: r}
+	if o.Timeline {
+		data.Timeline = BuildTimeline(r.A, r.B)
+	}
 	var buf bytes.Buffer
-	if err := htmlTmpl.Execute(&buf, r); err != nil {
+	if err := htmlTmpl.Execute(&buf, data); err != nil {
 		return err
 	}
 	_, err := io.WriteString(w, stripControls(buf.String()))

@@ -294,3 +294,84 @@ func TestVersionString(t *testing.T) {
 		t.Error("empty version")
 	}
 }
+
+func TestTimelineGoldenAndJSONUnchanged(t *testing.T) {
+	cases := []struct {
+		name string
+		a    string
+		args []string
+	}{
+		{"timeline", exA, nil},
+		{"timeline-redacted", exA, []string{"--redact"}},
+		{"timeline-partial-timestamps", "../../testdata/timeline/claude-partial-timestamps.jsonl", nil},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			dir := t.TempDir()
+			html, js, plainJS := filepath.Join(dir, "r.html"), filepath.Join(dir, "r.json"), filepath.Join(dir, "p.json")
+			args := append([]string{c.a, exB, "--html", html, "--json", js, "--timeline", "--quiet"}, c.args...)
+			if code, _, errOut := runCLI(t, args...); code != 0 {
+				t.Fatalf("exit %d: %s", code, errOut)
+			}
+			h, _ := os.ReadFile(html)
+			golden(t, c.name+".html", h)
+			// The timeline is HTML-only: JSON is identical with and without it.
+			if code, _, errOut := runCLI(t, append([]string{c.a, exB, "--json", plainJS, "--quiet"}, c.args...)...); code != 0 {
+				t.Fatalf("exit %d: %s", code, errOut)
+			}
+			j1, _ := os.ReadFile(js)
+			j2, _ := os.ReadFile(plainJS)
+			if !bytes.Equal(j1, j2) {
+				t.Error("--timeline changed the JSON report")
+			}
+		})
+	}
+}
+
+func TestTimelineRespectsRedaction(t *testing.T) {
+	dir := t.TempDir()
+	html := filepath.Join(dir, "r.html")
+	if code, _, errOut := runCLI(t, exA, exB, "--redact", "--html", html, "--timeline", "--quiet"); code != 0 {
+		t.Fatalf("exit %d: %s", code, errOut)
+	}
+	h, _ := os.ReadFile(html)
+	if !strings.Contains(string(h), `id="timeline"`) {
+		t.Fatal("timeline missing")
+	}
+	for _, leak := range []string{"fake-deploy-token-0000", "fakebearertoken", "/home/dev", `C:\work`} {
+		if strings.Contains(string(h), leak) {
+			t.Errorf("redacted timeline contains %q", leak)
+		}
+	}
+}
+
+func TestTimelineMarksMissingTimestamps(t *testing.T) {
+	dir := t.TempDir()
+	html := filepath.Join(dir, "r.html")
+	if code, _, errOut := runCLI(t, "../../testdata/timeline/claude-partial-timestamps.jsonl", exB, "--html", html, "--timeline", "--quiet"); code != 0 {
+		t.Fatalf("exit %d: %s", code, errOut)
+	}
+	h := string(mustRead(t, html))
+	if n := strings.Count(h, `<span class="nr">time not recorded</span>`); n == 0 {
+		t.Fatal("events without timestamps are not labelled")
+	}
+	if !strings.Contains(h, "Without a recorded timestamp") {
+		t.Error("missing-timestamp section absent")
+	}
+}
+
+func TestTimelineNeedsHTML(t *testing.T) {
+	code, out, errOut := runCLI(t, exA, exB, "--timeline")
+	if code != 2 || out != "" || !strings.Contains(errOut, "--timeline adds a section to the HTML report") {
+		t.Fatalf("exit %d, stdout %q, stderr %q", code, out, errOut)
+	}
+}
+
+func mustRead(t *testing.T, p string) []byte {
+	t.Helper()
+	b, err := os.ReadFile(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
