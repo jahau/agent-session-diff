@@ -59,6 +59,7 @@ Usage:
 
 Flags (compare):
   --html FILE          also write a standalone HTML report
+  --timeline           add a chronological timeline of both sessions to the HTML report
   --json FILE          also write the full comparison as JSON ("-" for stdout)
   --format-a FORMAT    format of session A: auto (default), claude-code, codex
   --format-b FORMAT    format of session B
@@ -80,6 +81,7 @@ Differences between sessions do not change the exit status.
 
 type options struct {
 	html, jsonOut         string
+	timeline              bool
 	formatA, formatB      string
 	labelA, labelB        string
 	redactAll, redSecrets bool
@@ -94,6 +96,7 @@ func newFlagSet(stderr io.Writer, o *options) *flag.FlagSet {
 	fs := flag.NewFlagSet("agent-session-diff", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	fs.StringVar(&o.html, "html", "", "")
+	fs.BoolVar(&o.timeline, "timeline", false, "")
 	fs.StringVar(&o.jsonOut, "json", "", "")
 	fs.StringVar(&o.formatA, "format-a", "auto", "")
 	fs.StringVar(&o.formatB, "format-b", "auto", "")
@@ -169,6 +172,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if o.limit < 0 || o.maxLineBytes <= 0 {
 		return usageErr(stderr, "--limit must be >= 0 and --max-line-bytes > 0")
 	}
+	if o.timeline && o.html == "" {
+		return usageErr(stderr, "--timeline adds a section to the HTML report; use it with --html FILE")
+	}
 
 	a, err := parse.ParseFile(pos[0], parse.Options{Format: fa, MaxLineBytes: o.maxLineBytes, Label: o.labelA})
 	if err != nil {
@@ -209,7 +215,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	if o.html != "" {
-		if err := writeFile(o.html, func(w io.Writer) error { return render.HTML(w, rep) }); err != nil {
+		if err := writeFile(o.html, func(w io.Writer) error {
+			return render.HTMLWithOptions(w, rep, render.HTMLOptions{Timeline: o.timeline})
+		}); err != nil {
 			fmt.Fprintf(stderr, "error: writing HTML report: %v\n", err)
 			return exitError
 		}

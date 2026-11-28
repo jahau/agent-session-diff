@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- Optional HTML timeline: `--timeline` (with `--html`) adds a chronological
+  view of both sessions' recorded file changes, commands and test runs on
+  separate session lanes, ordered by recorded timestamps (offsets from each
+  session's first timestamped record). Events without a timestamp are listed
+  separately and labelled; durations and outcomes are never inferred.
+- Script-free category navigation (CSS `:target`) and an accessible table
+  view of the same events.
+- The timeline uses the redacted sessions and the existing escaping. Without
+  `--timeline` the HTML report is byte-identical to v0.1.0; JSON and terminal
+  output never change.
+- New example `examples/report-timeline.html`, golden tests, and a synthetic
+  fixture with missing timestamps (`testdata/timeline/`).
+
 ## v0.1.0
 
 First public release.
