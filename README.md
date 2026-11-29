@@ -1,5 +1,9 @@
 # agent-session-diff
 
+[![CI](https://github.com/jahau/agent-session-diff/actions/workflows/ci.yml/badge.svg)](https://github.com/jahau/agent-session-diff/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/jahau/agent-session-diff)](https://github.com/jahau/agent-session-diff/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Compare two AI coding-agent session exports side by side: which files each
 agent changed, which commands it ran, how its test runs went, and how long it
 took. The comparison is built only from what the exports record.
