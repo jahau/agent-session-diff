@@ -1,0 +1,9 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Made-up values in the redaction tests"
+regexes = [
+  '''^abcd1234efgh$''',
+  '''^abcdef123456$''',
+]
