@@ -58,7 +58,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # TEMPORARY: macOS is skipped while GitHub-hosted macOS runners are not being acquired.
+        # Restore: os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
         go: ["1.24.x", "stable"]
     steps:
       - uses: actions/checkout@v7
